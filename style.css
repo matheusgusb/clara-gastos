@@ -107,6 +107,14 @@ body {
     color: var(--text);
 }
 
+.label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+}
+
 input,
 select {
     width: 100%;

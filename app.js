@@ -1,13 +1,39 @@
-const USERS_KEY = "clara_users_v1";
-const SESSION_KEY = "clara_session_v1";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    sendPasswordResetEmail,
+    signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-const DEFAULT_USERS = [];
+// CONFIGURAÇÃO DO SEU PROJETO FIREBASE
+const firebaseConfig = {
+    apiKey: "AIzaSyALLBG2BIj8MJWHfRw_UJmkwnNaKG4ldzo",
+    authDomain: "clara-app-47b83.firebaseapp.com",
+    projectId: "clara-app-47b83",
+    storageBucket: "clara-app-47b83.firebasestorage.app",
+    messagingSenderId: "274046477669",
+    appId: "1:274046477669:web:559bf2fe77e02b1f09ed8c"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 const DEFAULT_PIGGY = {
     bankSelect: "Mercado Pago",
     customBank: "",
     amount: 0,
-    cdiPercent: 120,
+    cdiPercent: 0,
     cdiBaseAnnual: 10.65
 };
 
@@ -28,23 +54,30 @@ let piggyData = { ...DEFAULT_PIGGY };
 let txType = "expense";
 let chartInstance = null;
 let feedbackTimer = null;
+let piggySaveTimer = null;
 
 // Elementos de Auth e Layout
 const loginScreen = document.getElementById("login-screen");
 const appScreen = document.getElementById("app-screen");
 const loginForm = document.getElementById("login-form");
-const loginUserInput = document.getElementById("login-user");
+const loginEmailInput = document.getElementById("login-email");
 const loginPasswordInput = document.getElementById("login-password");
 const loginError = document.getElementById("login-error");
+const loginInfo = document.getElementById("login-info");
+const loginSubmitBtn = document.getElementById("login-submit-btn");
+const forgotPasswordBtn = document.getElementById("forgot-password-btn");
 
 const openRegisterBtn = document.getElementById("open-register-btn");
 const cancelRegisterBtn = document.getElementById("cancel-register-btn");
 const registerForm = document.getElementById("register-form");
 const registerMsg = document.getElementById("register-msg");
+const registerSubmitBtn = document.getElementById("register-submit-btn");
 
 const userAvatar = document.getElementById("user-avatar");
 const userBadge = document.getElementById("user-badge");
+const userEmailSub = document.getElementById("user-email-sub");
 const logoutBtn = document.getElementById("logout-btn");
+const syncBadge = document.getElementById("sync-badge");
 
 // Navegação lateral
 const navItems = document.querySelectorAll(".nav-item");
@@ -123,6 +156,17 @@ function showFeedback(msg) {
     }, 3500);
 }
 
+function setSyncStatus(state) {
+    if (!syncBadge) return;
+    if (state === "saving") {
+        syncBadge.textContent = "⏳ Salvando...";
+    } else if (state === "error") {
+        syncBadge.textContent = "⚠️ Erro ao salvar";
+    } else {
+        syncBadge.textContent = "☁️ Sincronizado";
+    }
+}
+
 function formatBRL(val) {
     return val.toLocaleString("pt-BR", {
         style: "currency",
@@ -130,21 +174,23 @@ function formatBRL(val) {
     });
 }
 
-function getUsers() {
-    const raw = localStorage.getItem(USERS_KEY);
-    return raw ? JSON.parse(raw) : [];
-}
-
-function saveUsers(users) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function periodsStorageKey(username) {
-    return `clara_${username}_periods_v1`;
-}
-
-function piggyStorageKey(username) {
-    return `clara_${username}_piggy_v1`;
+function translateFirebaseError(code) {
+    switch (code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+            return "E-mail ou senha incorretos.";
+        case "auth/invalid-email":
+            return "Digite um e-mail válido.";
+        case "auth/email-already-in-use":
+            return "Este e-mail já está cadastrado.";
+        case "auth/weak-password":
+            return "A senha precisa ter pelo menos 6 caracteres.";
+        case "auth/too-many-requests":
+            return "Muitas tentativas. Aguarde alguns instantes e tente novamente.";
+        default:
+            return "Não foi possível concluir a operação. Verifique os dados e tente novamente.";
+    }
 }
 
 function createEmptyPeriod(name, budget = 0) {
@@ -160,14 +206,29 @@ function getActivePeriod() {
     return periods.find((p) => p.id === activePeriodId) || periods[0];
 }
 
-function persistPeriods() {
+async function persistUserCloudData() {
     if (!currentUser) return;
-    localStorage.setItem(periodsStorageKey(currentUser.username), JSON.stringify(periods));
-}
-
-function persistPiggy() {
-    if (!currentUser) return;
-    localStorage.setItem(piggyStorageKey(currentUser.username), JSON.stringify(piggyData));
+    setSyncStatus("saving");
+    try {
+        const userRef = doc(db, "users", currentUser.uid);
+        await setDoc(
+            userRef,
+            {
+                displayName: currentUser.displayName || "",
+                email: currentUser.email || "",
+                periods,
+                activePeriodId,
+                piggyData,
+                updatedAt: new Date().toISOString()
+            },
+            { merge: true }
+        );
+        setSyncStatus("saved");
+    } catch (err) {
+        console.error("Erro ao salvar no Firestore:", err);
+        setSyncStatus("error");
+        showFeedback("Erro ao sincronizar com a nuvem. Verifique as regras do Firestore.");
+    }
 }
 
 function renderPeriodSelect() {
@@ -177,30 +238,45 @@ function renderPeriodSelect() {
     periodSelect.value = activePeriodId;
 }
 
-function loadUserData(username) {
-    const key = periodsStorageKey(username);
-    const raw = localStorage.getItem(key);
+async function loadUserCloudData(user) {
+    setSyncStatus("saving");
+    try {
+        const userRef = doc(db, "users", user.uid);
+        const snap = await getDoc(userRef);
 
-    if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-            periods = parsed;
-            activePeriodId = periods[periods.length - 1].id;
+        if (snap.exists()) {
+            const data = snap.data();
+            if (Array.isArray(data.periods) && data.periods.length > 0) {
+                periods = data.periods;
+                activePeriodId =
+                    data.activePeriodId && periods.some((p) => p.id === data.activePeriodId)
+                        ? data.activePeriodId
+                        : periods[periods.length - 1].id;
+            } else {
+                const initialPeriod = createEmptyPeriod("Dezembro 2026", 0);
+                periods = [initialPeriod];
+                activePeriodId = initialPeriod.id;
+                await persistUserCloudData();
+            }
+
+            piggyData = data.piggyData ? { ...DEFAULT_PIGGY, ...data.piggyData } : { ...DEFAULT_PIGGY };
         } else {
             const initialPeriod = createEmptyPeriod("Dezembro 2026", 0);
             periods = [initialPeriod];
             activePeriodId = initialPeriod.id;
-            persistPeriods();
+            piggyData = { ...DEFAULT_PIGGY };
+            await persistUserCloudData();
         }
-    } else {
+
+        setSyncStatus("saved");
+    } catch (err) {
+        console.error("Erro ao carregar do Firestore:", err);
         const initialPeriod = createEmptyPeriod("Dezembro 2026", 0);
         periods = [initialPeriod];
         activePeriodId = initialPeriod.id;
-        persistPeriods();
+        piggyData = { ...DEFAULT_PIGGY };
+        setSyncStatus("error");
     }
-
-    const savedPiggy = localStorage.getItem(piggyStorageKey(username));
-    piggyData = savedPiggy ? { ...DEFAULT_PIGGY, ...JSON.parse(savedPiggy) } : { ...DEFAULT_PIGGY };
 
     renderPeriodSelect();
     syncBudgetInput();
@@ -217,7 +293,7 @@ function syncPiggyInputs() {
     piggyCustomBankField.hidden = piggyBankSelect.value !== "Outro";
     piggyCustomBankInput.value = piggyData.customBank || "";
     piggyAmountInput.value = piggyData.amount > 0 ? piggyData.amount : "";
-    piggyCdiPctInput.value = piggyData.cdiPercent;
+    piggyCdiPctInput.value = piggyData.cdiPercent > 0 ? piggyData.cdiPercent : "";
     piggyCdiBaseInput.value = piggyData.cdiBaseAnnual;
     renderPiggySimulation();
 }
@@ -242,7 +318,8 @@ function renderPiggySimulation() {
     const gain24 = total24 - amount;
 
     piggyPrincipal.textContent = formatBRL(amount);
-    piggyBankLabel.textContent = `${bankName} · ${cdiPct}% do CDI`;
+    piggyBankLabel.textContent =
+        cdiPct > 0 ? `${bankName} · ${cdiPct}% do CDI` : `${bankName} · Informe o % do CDI`;
 
     piggy12mGain.textContent = `+ ${formatBRL(gain12)}`;
     piggy12mTotal.textContent = `Total acumulado: ${formatBRL(total12)}`;
@@ -250,8 +327,21 @@ function renderPiggySimulation() {
     piggy24mGain.textContent = `+ ${formatBRL(gain24)}`;
     piggy24mTotal.textContent = `Total acumulado: ${formatBRL(total24)}`;
 
-    const effectiveAnnualPct = (annualRate * 100).toFixed(2).replace(".", ",");
-    piggySummary.textContent = `Taxa efetiva estimada de ${effectiveAnnualPct}% ao ano (CDI base de ${cdiBase}% a.a.). Simulação bruta com juros compostos, sujeita à variação do CDI e impostos.`;
+    if (amount <= 0 || cdiPct <= 0) {
+        piggySummary.textContent =
+            "Preencha o valor guardado e o percentual do CDI oferecido pelo banco para visualizar a estimativa.";
+    } else {
+        const effectiveAnnualPct = (annualRate * 100).toFixed(2).replace(".", ",");
+        piggySummary.textContent = `Taxa efetiva estimada de ${effectiveAnnualPct}% ao ano (CDI base de ${cdiBase}% a.a.). Simulação bruta com juros compostos, sujeita à variação do CDI e impostos.`;
+    }
+}
+
+function schedulePiggyCloudSave() {
+    clearTimeout(piggySaveTimer);
+    setSyncStatus("saving");
+    piggySaveTimer = setTimeout(() => {
+        persistUserCloudData();
+    }, 700);
 }
 
 // Alternar abas da Sidebar
@@ -271,22 +361,10 @@ navItems.forEach((btn) => {
 
 // Eventos do Cofrinho
 piggyBankSelect.addEventListener("change", () => {
-    const selectedOption = piggyBankSelect.options[piggyBankSelect.selectedIndex];
-    const suggestedCdi = selectedOption.dataset.cdi;
     piggyData.bankSelect = piggyBankSelect.value;
-
-    if (piggyData.bankSelect === "Outro") {
-        piggyCustomBankField.hidden = false;
-    } else {
-        piggyCustomBankField.hidden = true;
-        if (suggestedCdi) {
-            piggyData.cdiPercent = Number(suggestedCdi);
-            piggyCdiPctInput.value = piggyData.cdiPercent;
-        }
-    }
-
-    persistPiggy();
+    piggyCustomBankField.hidden = piggyData.bankSelect !== "Outro";
     renderPiggySimulation();
+    schedulePiggyCloudSave();
 });
 
 [piggyCustomBankInput, piggyAmountInput, piggyCdiPctInput, piggyCdiBaseInput].forEach((input) => {
@@ -295,60 +373,89 @@ piggyBankSelect.addEventListener("change", () => {
         piggyData.amount = Math.max(0, Number(piggyAmountInput.value) || 0);
         piggyData.cdiPercent = Math.max(0, Number(piggyCdiPctInput.value) || 0);
         piggyData.cdiBaseAnnual = Math.max(0, Number(piggyCdiBaseInput.value) || 0);
-        persistPiggy();
         renderPiggySimulation();
+        schedulePiggyCloudSave();
     });
 });
 
 resetPiggyBtn.addEventListener("click", () => {
     piggyData.amount = 0;
+    piggyData.cdiPercent = 0;
     piggyAmountInput.value = "";
-    persistPiggy();
+    piggyCdiPctInput.value = "";
     renderPiggySimulation();
+    persistUserCloudData();
 });
 
-// Sessão & Login
-function showApp(user) {
-    currentUser = user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    loginScreen.hidden = true;
-    appScreen.hidden = false;
-    userBadge.textContent = user.name;
-    userAvatar.textContent = (user.name || "U").charAt(0).toUpperCase();
-    loadUserData(user.username);
-    switchView("overview");
-    renderDashboard();
-}
+// Monitora estado de autenticação do Firebase
+onAuthStateChanged(auth, async (user) => {
+    if (user) {
+        currentUser = user;
+        const displayName = user.displayName || user.email.split("@")[0];
+        loginScreen.hidden = true;
+        appScreen.hidden = false;
+        userBadge.textContent = displayName;
+        userEmailSub.textContent = user.email;
+        userAvatar.textContent = displayName.charAt(0).toUpperCase();
+        await loadUserCloudData(user);
+        switchView("overview");
+        renderDashboard();
+    } else {
+        currentUser = null;
+        appScreen.hidden = true;
+        loginScreen.hidden = false;
+        loginForm.reset();
+        loginError.hidden = true;
+        loginInfo.hidden = true;
+    }
+});
 
-function showLogin() {
-    currentUser = null;
-    localStorage.removeItem(SESSION_KEY);
-    appScreen.hidden = true;
-    loginScreen.hidden = false;
-    loginForm.reset();
-    loginError.hidden = true;
-}
-
-loginForm.addEventListener("submit", (e) => {
+// Login com Firebase
+loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const username = loginUserInput.value.trim().toLowerCase();
+    const email = loginEmailInput.value.trim();
     const password = loginPasswordInput.value;
 
-    const users = getUsers();
-    const found = users.find(
-        (u) => u.username.toLowerCase() === username && u.password === password
-    );
+    loginError.hidden = true;
+    loginInfo.hidden = true;
+    loginSubmitBtn.disabled = true;
+    loginSubmitBtn.textContent = "Entrando...";
 
-    if (!found) {
-        loginError.textContent = "Usuário ou senha inválidos.";
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+        loginError.textContent = translateFirebaseError(err.code);
         loginError.hidden = false;
+    } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Entrar";
+    }
+});
+
+// Recuperação de senha por e-mail
+forgotPasswordBtn.addEventListener("click", async () => {
+    const email = loginEmailInput.value.trim();
+    loginError.hidden = true;
+    loginInfo.hidden = true;
+
+    if (!email) {
+        loginError.textContent = "Digite seu e-mail no campo acima e clique em 'Esqueci minha senha'.";
+        loginError.hidden = false;
+        loginEmailInput.focus();
         return;
     }
 
-    loginError.hidden = true;
-    showApp(found);
+    try {
+        await sendPasswordResetEmail(auth, email);
+        loginInfo.textContent = `Enviamos um link de redefinição de senha para ${email}. Confira sua caixa de entrada ou spam.`;
+        loginInfo.hidden = false;
+    } catch (err) {
+        loginError.textContent = translateFirebaseError(err.code);
+        loginError.hidden = false;
+    }
 });
 
+// Cadastro no Firebase
 openRegisterBtn.addEventListener("click", () => {
     registerForm.hidden = !registerForm.hidden;
     registerMsg.hidden = true;
@@ -359,38 +466,44 @@ cancelRegisterBtn.addEventListener("click", () => {
     registerForm.reset();
 });
 
-registerForm.addEventListener("submit", (e) => {
+registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("reg-name").value.trim();
-    const username = document.getElementById("reg-user").value.trim().toLowerCase();
+    const email = document.getElementById("reg-email").value.trim();
     const password = document.getElementById("reg-password").value;
 
-    if (!name || !username || !password) return;
+    if (!name || !email || !password) return;
 
-    const users = getUsers();
-    if (users.some((u) => u.username.toLowerCase() === username)) {
-        registerMsg.textContent = "Esse nome de usuário já existe.";
+    registerMsg.hidden = true;
+    registerSubmitBtn.disabled = true;
+    registerSubmitBtn.textContent = "Criando...";
+
+    try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        userBadge.textContent = name;
+        userAvatar.textContent = name.charAt(0).toUpperCase();
+        registerForm.reset();
+        registerForm.hidden = true;
+    } catch (err) {
+        registerMsg.textContent = translateFirebaseError(err.code);
         registerMsg.className = "error-msg";
         registerMsg.hidden = false;
-        return;
+    } finally {
+        registerSubmitBtn.disabled = false;
+        registerSubmitBtn.textContent = "Cadastrar";
     }
-
-    users.push({ name, username, password });
-    saveUsers(users);
-    registerMsg.textContent = `Usuário "${username}" criado! Agora faça login acima.`;
-    registerMsg.className = "info-msg";
-    registerMsg.hidden = false;
-    registerForm.reset();
-    loginUserInput.value = username;
 });
 
-logoutBtn.addEventListener("click", showLogin);
+logoutBtn.addEventListener("click", async () => {
+    await signOut(auth);
+});
 
 // Períodos
-savePeriodBtn.addEventListener("click", () => {
-    persistPeriods();
+savePeriodBtn.addEventListener("click", async () => {
+    await persistUserCloudData();
     const current = getActivePeriod();
-    showFeedback(`Período "${current.name}" salvo com sucesso.`);
+    showFeedback(`Período "${current.name}" salvo na nuvem.`);
 });
 
 periodSelect.addEventListener("change", () => {
@@ -399,6 +512,7 @@ periodSelect.addEventListener("change", () => {
     categoryFilter.value = "Todas";
     syncBudgetInput();
     renderDashboard();
+    persistUserCloudData();
     const current = getActivePeriod();
     showFeedback(`Consultando "${current.name}".`);
 });
@@ -418,7 +532,7 @@ periodModal.addEventListener("click", (e) => {
     if (e.target === periodModal) periodModal.hidden = true;
 });
 
-periodForm.addEventListener("submit", (e) => {
+periodForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = periodNameInput.value.trim();
     const budget = Number(periodBudgetInput.value);
@@ -427,15 +541,15 @@ periodForm.addEventListener("submit", (e) => {
     const freshPeriod = createEmptyPeriod(name, Number.isNaN(budget) || budget < 0 ? 0 : budget);
     periods.push(freshPeriod);
     activePeriodId = freshPeriod.id;
-    persistPeriods();
     renderPeriodSelect();
     syncBudgetInput();
     periodModal.hidden = true;
     renderDashboard();
+    await persistUserCloudData();
     showFeedback(`Novo período "${freshPeriod.name}" criado e zerado.`);
 });
 
-deletePeriodBtn.addEventListener("click", () => {
+deletePeriodBtn.addEventListener("click", async () => {
     const current = getActivePeriod();
     if (!current) return;
 
@@ -455,10 +569,10 @@ deletePeriodBtn.addEventListener("click", () => {
     activePeriodId = periods[periods.length - 1].id;
     searchInput.value = "";
     categoryFilter.value = "Todas";
-    persistPeriods();
     renderPeriodSelect();
     syncBudgetInput();
     renderDashboard();
+    await persistUserCloudData();
     showFeedback(`Período "${deletedName}" excluído.`);
 });
 
@@ -512,13 +626,13 @@ exportExcelBtn.addEventListener("click", () => {
 });
 
 // Orçamento
-saveBudgetBtn.addEventListener("click", () => {
+saveBudgetBtn.addEventListener("click", async () => {
     const val = Number(budgetInput.value);
     if (Number.isNaN(val) || val < 0) return;
     const current = getActivePeriod();
     current.budget = val;
-    persistPeriods();
     renderDashboard();
+    await persistUserCloudData();
     showFeedback("Limite do período atualizado.");
 });
 
@@ -554,7 +668,7 @@ txModal.addEventListener("click", (e) => {
     if (e.target === txModal) txModal.hidden = true;
 });
 
-txForm.addEventListener("submit", (e) => {
+txForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const description = txDesc.value.trim();
     const amount = Number(txAmount.value);
@@ -573,17 +687,17 @@ txForm.addEventListener("submit", (e) => {
         date
     });
 
-    persistPeriods();
     txModal.hidden = true;
     renderDashboard();
+    await persistUserCloudData();
 });
 
-function deleteTransaction(id) {
+window.deleteTransaction = async function (id) {
     const current = getActivePeriod();
     current.transactions = current.transactions.filter((t) => t.id !== id);
-    persistPeriods();
     renderDashboard();
-}
+    await persistUserCloudData();
+};
 
 function renderChart(expenseItems) {
     const ctx = document.getElementById("category-chart");
@@ -722,11 +836,3 @@ function renderDashboard() {
 
 searchInput.addEventListener("input", renderTransactionsTable);
 categoryFilter.addEventListener("change", renderTransactionsTable);
-
-// Inicialização
-const savedSession = localStorage.getItem(SESSION_KEY);
-if (savedSession) {
-    showApp(JSON.parse(savedSession));
-} else {
-    showLogin();
-}
