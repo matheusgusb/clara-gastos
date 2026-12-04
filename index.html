@@ -1,426 +1,587 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>clara. — Controle de Gastos</title>
-    <link rel="stylesheet" href="style.css" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>clara. — Controle de Gastos</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-
 <body>
-    <!-- TELA DE AUTENTICAÇÃO -->
-    <section id="login-screen" class="auth-wrapper">
-        <div class="auth-card">
-            <div class="brand">
-                <div class="brand-icon">🌿</div>
-                <span class="brand-name">clara</span>
-                <span class="brand-dot">.</span>
-            </div>
+  <!-- TELA DE AUTENTICAÇÃO -->
+  <section id="login-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-icon">🌿</div>
+        <span class="brand-name">clara</span>
+        <span class="brand-dot">.</span>
+      </div>
 
-            <h1 class="auth-title">Bem-vindo de volta</h1>
-            <p class="auth-subtitle">Entre com seu e-mail para acessar seus dados na nuvem.</p>
+      <h1 class="auth-title">Bem-vindo de volta</h1>
+      <p class="auth-subtitle">Entre com seu e-mail para acessar seus dados na nuvem.</p>
 
-            <form id="login-form" class="form-stack">
-                <div class="field">
-                    <label for="login-email">E-mail</label>
-                    <input type="email" id="login-email" placeholder="seuemail@exemplo.com" autocomplete="email"
-                        required />
-                </div>
-
-                <div class="field">
-                    <div class="label-row">
-                        <label for="login-password">Senha</label>
-                        <button type="button" id="forgot-password-btn" class="link-btn">Esqueci minha senha</button>
-                    </div>
-                    <input type="password" id="login-password" placeholder="Digite sua senha"
-                        autocomplete="current-password" required />
-                </div>
-
-                <p id="login-error" class="error-msg" hidden></p>
-                <p id="login-info" class="info-msg" hidden></p>
-
-                <button type="submit" id="login-submit-btn" class="btn-primary btn-full">Entrar</button>
-            </form>
-
-            <div class="auth-hint">
-                <span>Ainda não tem conta?</span>
-                <button type="button" id="open-register-btn" class="link-btn">Criar conta</button>
-            </div>
-
-            <!-- CADASTRO DE CONTA -->
-            <form id="register-form" class="form-stack register-box" hidden>
-                <h2 class="register-title">Criar nova conta</h2>
-                <div class="field">
-                    <label for="reg-name">Como quer ser chamado?</label>
-                    <input type="text" id="reg-name" placeholder="Ex: Matheus" required />
-                </div>
-                <div class="field">
-                    <label for="reg-email">E-mail (usado também para recuperação)</label>
-                    <input type="email" id="reg-email" placeholder="seuemail@exemplo.com" autocomplete="email"
-                        required />
-                </div>
-                <div class="field">
-                    <label for="reg-password">Senha (mínimo 6 caracteres)</label>
-                    <input type="password" id="reg-password" minlength="6" placeholder="Crie uma senha"
-                        autocomplete="new-password" required />
-                </div>
-                <p id="register-msg" class="info-msg" hidden></p>
-                <div class="row-actions">
-                    <button type="button" id="cancel-register-btn" class="btn-secondary">Cancelar</button>
-                    <button type="submit" id="register-submit-btn" class="btn-primary">Cadastrar</button>
-                </div>
-            </form>
+      <form id="login-form" class="form-stack">
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input
+            type="email"
+            id="login-email"
+            placeholder="seuemail@exemplo.com"
+            autocomplete="email"
+            required
+          />
         </div>
-    </section>
 
-    <!-- APLICAÇÃO PRINCIPAL COM SIDEBAR -->
-    <div id="app-screen" class="app-layout" hidden>
-        <!-- SIDEBAR ESQUERDA -->
-        <aside class="sidebar">
-            <div class="sidebar-top">
-                <div class="brand">
-                    <div class="brand-icon">🌿</div>
-                    <span class="brand-name">clara</span>
-                    <span class="brand-dot">.</span>
-                </div>
-
-                <p class="sidebar-section-label">SEU DINHEIRO</p>
-
-                <nav class="sidebar-nav">
-                    <button type="button" class="nav-item active" data-view="overview">
-                        <span class="nav-item-left">
-                            <span class="nav-icon">⊞</span>
-                            <span>Visão geral</span>
-                        </span>
-                        <span class="nav-dot"></span>
-                    </button>
-
-                    <button type="button" class="nav-item" data-view="piggy">
-                        <span class="nav-item-left">
-                            <span class="nav-icon">🐷</span>
-                            <span>Cofrinho</span>
-                        </span>
-                        <span class="nav-dot"></span>
-                    </button>
-                </nav>
-
-                <div class="sidebar-quote">
-                    <span class="quote-leaf">🌿</span>
-                    <strong>Pequenos passos. Grandes conquistas.</strong>
-                    <p>Cuidar do seu dinheiro é cuidar do seu futuro.</p>
-                </div>
-            </div>
-
-            <div class="sidebar-footer">
-                <div class="user-profile-box">
-                    <div id="user-avatar" class="user-avatar">M</div>
-                    <div>
-                        <strong id="user-badge" class="user-profile-name">Minha conta</strong>
-                        <span id="user-email-sub" class="user-profile-sub">Nuvem ativa</span>
-                    </div>
-                </div>
-                <button type="button" id="logout-btn" class="btn-ghost btn-full">Sair</button>
-            </div>
-        </aside>
-
-        <!-- ÁREA DE CONTEÚDO -->
-        <div class="main-area">
-            <!-- VIEW 1: VISÃO GERAL -->
-            <div id="view-overview" class="container">
-                <div class="page-head">
-                    <div>
-                        <h1 class="page-title">Visão geral ✦</h1>
-                        <p class="page-subtitle">Acompanhe suas finanças e faça espaço para o que importa.</p>
-                        <p id="status-feedback" class="info-msg status-line" hidden></p>
-                    </div>
-
-                    <div class="top-actions">
-                        <span id="sync-badge" class="sync-badge">☁️ Sincronizado</span>
-                        <button type="button" id="save-period-btn" class="btn-secondary">Salvar período</button>
-                        <button type="button" id="open-tx-modal-btn" class="btn-primary">+ Nova transação</button>
-                    </div>
-                </div>
-
-                <!-- CONTROLES DE PERÍODO -->
-                <div class="period-bar">
-                    <div class="period-controls">
-                        <select id="period-select" aria-label="Período salvo"></select>
-                        <button type="button" id="new-period-btn" class="btn-surface-hover">+ Novo período</button>
-                        <button type="button" id="delete-period-btn" class="btn-danger-outline">Excluir período</button>
-                        <button type="button" id="export-excel-btn" class="btn-surface-hover">Exportar Excel</button>
-                    </div>
-                </div>
-
-                <!-- CARDS RESUMO -->
-                <section class="cards-grid">
-                    <article class="card card-balance">
-                        <div class="card-top">
-                            <span>Saldo disponível</span>
-                            <span class="pill-dark">💼</span>
-                        </div>
-                        <strong id="balance-value" class="balance-amount">R$ 0,00</strong>
-                        <small>Receitas menos despesas</small>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-top">
-                            <span class="muted">Receitas do período</span>
-                            <span class="pill-green">↙</span>
-                        </div>
-                        <strong id="income-value" class="stat-amount">R$ 0,00</strong>
-                        <small id="income-count" class="muted">0 entradas neste período</small>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-top">
-                            <span class="muted">Despesas do período</span>
-                            <span class="pill-sand">↗</span>
-                        </div>
-                        <strong id="expense-value" class="stat-amount">R$ 0,00</strong>
-                        <small id="expense-count" class="muted">0 despesas neste período</small>
-                    </article>
-
-                    <article class="card">
-                        <div class="card-top">
-                            <span class="muted">Orçamento restante</span>
-                            <span class="pill-green">📊</span>
-                        </div>
-                        <strong id="remaining-value" class="stat-amount">R$ 0,00</strong>
-                        <small id="budget-caption" class="muted">de R$ 0,00 planejados</small>
-                    </article>
-                </section>
-
-                <!-- GRÁFICO E ORÇAMENTO -->
-                <section class="two-col">
-                    <article class="card">
-                        <div class="section-head">
-                            <div>
-                                <h2>Para onde vai seu dinheiro</h2>
-                                <p class="muted small-text">Despesas por categoria</p>
-                            </div>
-                        </div>
-                        <div class="chart-box">
-                            <canvas id="category-chart"></canvas>
-                        </div>
-                    </article>
-
-                    <article class="card budget-card">
-                        <div class="section-head">
-                            <h2>Seu orçamento</h2>
-                            <span id="budget-percent" class="badge-percent">0%</span>
-                        </div>
-
-                        <div class="budget-numbers">
-                            <strong id="budget-spent">R$ 0,00</strong>
-                            <span id="budget-total" class="muted">/ R$ 0,00</span>
-                        </div>
-
-                        <div class="progress-track">
-                            <div id="progress-fill" class="progress-fill"></div>
-                        </div>
-
-                        <p id="budget-message" class="muted small-text"></p>
-
-                        <div class="budget-edit">
-                            <label for="budget-input" class="small-text muted">Definir limite do período (R$):</label>
-                            <div class="budget-edit-row">
-                                <input type="number" id="budget-input" min="0" step="50" />
-                                <button type="button" id="save-budget-btn" class="btn-secondary">Salvar</button>
-                            </div>
-                        </div>
-                    </article>
-                </section>
-
-                <!-- TRANSAÇÕES -->
-                <section class="card">
-                    <div class="section-head tx-head">
-                        <h2>Transações do período</h2>
-                        <div class="filters">
-                            <input type="search" id="search-input" placeholder="Buscar transação..." />
-                            <select id="category-filter">
-                                <option value="Todas">Todas as categorias</option>
-                                <option value="Moradia">Moradia</option>
-                                <option value="Alimentação">Alimentação</option>
-                                <option value="Compras">Compras</option>
-                                <option value="Transporte">Transporte</option>
-                                <option value="Lazer">Lazer</option>
-                                <option value="Saúde">Saúde</option>
-                                <option value="Receita">Receita</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Descrição</th>
-                                    <th>Categoria</th>
-                                    <th>Data</th>
-                                    <th class="right">Valor</th>
-                                    <th class="right">Ação</th>
-                                </tr>
-                            </thead>
-                            <tbody id="transactions-tbody"></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-
-            <!-- VIEW 2: COFRINHO -->
-            <div id="view-piggy" class="container" hidden>
-                <div class="page-head">
-                    <div>
-                        <h1 class="page-title">Cofrinho 🐷</h1>
-                        <p class="page-subtitle">Informe o valor guardado e o percentual do CDI oferecido pelo seu
-                            banco.</p>
-                    </div>
-                </div>
-
-                <section class="card piggy-card">
-                    <div class="section-head piggy-head">
-                        <div>
-                            <h2>Simulador de rendimento</h2>
-                            <p class="muted small-text">A estimativa para 12 e 24 meses atualiza conforme você preenche
-                                os campos.</p>
-                        </div>
-                        <button type="button" id="reset-piggy-btn" class="btn-surface-hover">Limpar campos</button>
-                    </div>
-
-                    <div class="piggy-grid">
-                        <div class="field">
-                            <label for="piggy-bank-select">Banco / Instituição</label>
-                            <select id="piggy-bank-select">
-                                <option value="Mercado Pago">Mercado Pago</option>
-                                <option value="Nubank">Nubank</option>
-                                <option value="Banco Inter">Banco Inter</option>
-                                <option value="Itaú">Itaú</option>
-                                <option value="PicPay">PicPay</option>
-                                <option value="99Pay">99Pay</option>
-                                <option value="Outro">Outro banco</option>
-                            </select>
-                        </div>
-
-                        <div class="field" id="piggy-custom-bank-field" hidden>
-                            <label for="piggy-custom-bank">Nome do banco</label>
-                            <input type="text" id="piggy-custom-bank" placeholder="Ex: C6 Bank" />
-                        </div>
-
-                        <div class="field">
-                            <label for="piggy-amount">Valor guardado (R$)</label>
-                            <input type="number" id="piggy-amount" min="0" step="0.01" placeholder="Ex: 200,00" />
-                        </div>
-
-                        <div class="field">
-                            <label for="piggy-cdi-pct">% do CDI do banco</label>
-                            <input type="number" id="piggy-cdi-pct" min="0" step="1" placeholder="Ex: 120" />
-                        </div>
-
-                        <div class="field">
-                            <label for="piggy-cdi-base">CDI base (% a.a.)</label>
-                            <input type="number" id="piggy-cdi-base" min="0" step="0.05" placeholder="Ex: 10.65" />
-                        </div>
-                    </div>
-
-                    <div class="piggy-results">
-                        <div class="piggy-result-box highlight-box">
-                            <span class="muted small-text">Valor guardado hoje</span>
-                            <strong id="piggy-principal" class="piggy-principal">R$ 0,00</strong>
-                            <small id="piggy-bank-label" class="muted">Informe o valor e o % do CDI</small>
-                        </div>
-
-                        <div class="piggy-result-box">
-                            <span class="muted small-text">Rendimento estimado em 12 meses</span>
-                            <strong id="piggy-12m-gain" class="piggy-gain">+ R$ 0,00</strong>
-                            <small id="piggy-12m-total" class="muted">Total acumulado: R$ 0,00</small>
-                        </div>
-
-                        <div class="piggy-result-box">
-                            <span class="muted small-text">Rendimento estimado em 24 meses</span>
-                            <strong id="piggy-24m-gain" class="piggy-gain">+ R$ 0,00</strong>
-                            <small id="piggy-24m-total" class="muted">Total acumulado: R$ 0,00</small>
-                        </div>
-                    </div>
-
-                    <p id="piggy-summary" class="muted small-text piggy-note"></p>
-                </section>
-            </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="login-password">Senha</label>
+            <button type="button" id="forgot-password-btn" class="link-btn">Esqueci minha senha</button>
+          </div>
+          <input
+            type="password"
+            id="login-password"
+            placeholder="Digite sua senha"
+            autocomplete="current-password"
+            required
+          />
         </div>
+
+        <p id="login-error" class="error-msg" hidden></p>
+        <p id="login-info" class="info-msg" hidden></p>
+
+        <button type="submit" id="login-submit-btn" class="btn-primary btn-full">Entrar</button>
+      </form>
+
+      <div class="auth-hint">
+        <span>Ainda não tem conta?</span>
+        <button type="button" id="open-register-btn" class="link-btn">Criar conta</button>
+      </div>
+
+      <!-- CADASTRO DE CONTA -->
+      <form id="register-form" class="form-stack register-box" hidden>
+        <h2 class="register-title">Criar nova conta</h2>
+        <div class="field">
+          <label for="reg-name">Como quer ser chamado?</label>
+          <input type="text" id="reg-name" placeholder="Ex: Matheus" required />
+        </div>
+        <div class="field">
+          <label for="reg-email">E-mail (usado também para recuperação)</label>
+          <input type="email" id="reg-email" placeholder="seuemail@exemplo.com" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="reg-password">Senha (mínimo 6 caracteres)</label>
+          <input type="password" id="reg-password" minlength="6" placeholder="Crie uma senha" autocomplete="new-password" required />
+        </div>
+        <p id="register-msg" class="info-msg" hidden></p>
+        <div class="row-actions">
+          <button type="button" id="cancel-register-btn" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="register-submit-btn" class="btn-primary">Cadastrar</button>
+        </div>
+      </form>
     </div>
+  </section>
 
-    <!-- MODAL NOVO PERÍODO -->
-    <div id="period-modal" class="modal-backdrop" hidden>
-        <div class="modal-card">
+  <!-- APLICAÇÃO PRINCIPAL COM SIDEBAR -->
+  <div id="app-screen" class="app-layout" hidden>
+    <!-- SIDEBAR ESQUERDA -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-icon">🌿</div>
+          <span class="brand-name">clara</span>
+          <span class="brand-dot">.</span>
+        </div>
+
+        <p class="sidebar-section-label">SEU DINHEIRO</p>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item active" data-view="overview">
+            <span class="nav-item-left">
+              <span class="nav-icon">⊞</span>
+              <span>Visão geral</span>
+            </span>
+            <span class="nav-dot"></span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="piggy">
+            <span class="nav-item-left">
+              <span class="nav-icon">💍</span>
+              <span>Cofrinho</span>
+            </span>
+            <span class="nav-dot"></span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="split">
+            <span class="nav-item-left">
+              <span class="nav-icon">💵</span>
+              <span>Divisão</span>
+            </span>
+            <span class="nav-dot"></span>
+          </button>
+        </nav>
+
+        <div class="sidebar-quote">
+          <span class="quote-leaf">🌿</span>
+          <strong>Pequenos passos. Grandes conquistas.</strong>
+          <p>Cuidar do seu dinheiro é cuidar do seu futuro.</p>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-box">
+          <div id="user-avatar" class="user-avatar">M</div>
+          <div>
+            <strong id="user-badge" class="user-profile-name">Minha conta</strong>
+            <span id="user-email-sub" class="user-profile-sub">Nuvem ativa</span>
+          </div>
+        </div>
+        <button type="button" id="logout-btn" class="btn-ghost btn-full">Sair</button>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE CONTEÚDO -->
+    <div class="main-area">
+      <!-- VIEW 1: VISÃO GERAL -->
+      <div id="view-overview" class="container">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Visão geral ✦</h1>
+            <p class="page-subtitle">Acompanhe suas finanças e faça espaço para o que importa.</p>
+            <p id="status-feedback" class="info-msg status-line" hidden></p>
+          </div>
+
+          <div class="top-actions">
+            <span id="sync-badge" class="sync-badge">☁️ Sincronizado</span>
+            <button type="button" id="save-period-btn" class="btn-secondary">Salvar período</button>
+            <button type="button" id="open-tx-modal-btn" class="btn-primary">+ Nova transação</button>
+          </div>
+        </div>
+
+        <!-- CONTROLES DE PERÍODO -->
+        <div class="period-bar">
+          <div class="period-controls">
+            <select id="period-select" aria-label="Período salvo"></select>
+            <button type="button" id="new-period-btn" class="btn-surface-hover">+ Novo período</button>
+            <button type="button" id="delete-period-btn" class="btn-danger-outline">Excluir período</button>
+            <button type="button" id="export-excel-btn" class="btn-surface-hover">Exportar Excel</button>
+          </div>
+        </div>
+
+        <!-- CARDS RESUMO -->
+        <section class="cards-grid">
+          <article class="card card-balance">
+            <div class="card-top">
+              <span>Saldo disponível</span>
+              <span class="pill-dark">💼</span>
+            </div>
+            <strong id="balance-value" class="balance-amount">R$ 0,00</strong>
+            <small>Receitas menos despesas</small>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="muted">Receitas do período</span>
+              <span class="pill-green">↙</span>
+            </div>
+            <strong id="income-value" class="stat-amount">R$ 0,00</strong>
+            <small id="income-count" class="muted">0 entradas neste período</small>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="muted">Despesas do período</span>
+              <span class="pill-sand">↗</span>
+            </div>
+            <strong id="expense-value" class="stat-amount">R$ 0,00</strong>
+            <small id="expense-count" class="muted">0 despesas neste período</small>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="muted">Orçamento restante</span>
+              <span class="pill-green">📊</span>
+            </div>
+            <strong id="remaining-value" class="stat-amount">R$ 0,00</strong>
+            <small id="budget-caption" class="muted">de R$ 0,00 planejados</small>
+          </article>
+        </section>
+
+        <!-- GRÁFICO E ORÇAMENTO -->
+        <section class="two-col">
+          <article class="card">
             <div class="section-head">
-                <h2>Novo período</h2>
-                <button type="button" id="close-period-modal-btn" class="icon-close">✕</button>
+              <div>
+                <h2>Para onde vai seu dinheiro</h2>
+                <p class="muted small-text">Despesas por categoria</p>
+              </div>
             </div>
-            <p class="muted small-text modal-desc">
-                O período atual continuará salvo na nuvem e você começará este com lançamentos zerados.
-            </p>
-            <form id="period-form" class="form-stack">
-                <div class="field">
-                    <label for="period-name-input">Nome do período</label>
-                    <input type="text" id="period-name-input" placeholder="Ex: Janeiro 2027" required />
-                </div>
-                <div class="field">
-                    <label for="period-budget-input">Orçamento inicial (R$)</label>
-                    <input type="number" id="period-budget-input" min="0" step="50" value="0" />
-                </div>
-                <button type="submit" class="btn-primary btn-full">Criar período zerado</button>
-            </form>
-        </div>
-    </div>
+            <div class="chart-box">
+              <canvas id="category-chart"></canvas>
+            </div>
+          </article>
 
-    <!-- MODAL NOVA TRANSAÇÃO -->
-    <div id="tx-modal" class="modal-backdrop" hidden>
-        <div class="modal-card">
+          <article class="card budget-card">
             <div class="section-head">
-                <h2>Nova transação</h2>
-                <button type="button" id="close-tx-modal-btn" class="icon-close">✕</button>
+              <h2>Seu orçamento</h2>
+              <span id="budget-percent" class="badge-percent">0%</span>
             </div>
 
-            <form id="tx-form" class="form-stack">
-                <div class="type-toggle">
-                    <button type="button" id="type-expense-btn" class="type-option active-expense">Despesa</button>
-                    <button type="button" id="type-income-btn" class="type-option">Receita</button>
-                </div>
+            <div class="budget-numbers">
+              <strong id="budget-spent">R$ 0,00</strong>
+              <span id="budget-total" class="muted">/ R$ 0,00</span>
+            </div>
 
-                <div class="field">
-                    <label for="tx-desc">Descrição</label>
-                    <input type="text" id="tx-desc" placeholder="Ex: Supermercado, Salário..." required />
-                </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
 
-                <div class="field">
-                    <label for="tx-amount">Valor (R$)</label>
-                    <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0,00" required />
-                </div>
+            <p id="budget-message" class="muted small-text"></p>
 
-                <div class="field" id="tx-category-field">
-                    <label for="tx-category">Categoria</label>
-                    <select id="tx-category">
-                        <option value="Moradia">Moradia</option>
-                        <option value="Alimentação">Alimentação</option>
-                        <option value="Compras">Compras</option>
-                        <option value="Transporte">Transporte</option>
-                        <option value="Lazer">Lazer</option>
-                        <option value="Saúde">Saúde</option>
-                    </select>
-                </div>
+            <div class="budget-edit">
+              <label for="budget-input" class="small-text muted">Definir limite do período (R$):</label>
+              <div class="budget-edit-row">
+                <input type="number" id="budget-input" min="0" step="50" />
+                <button type="button" id="save-budget-btn" class="btn-secondary">Salvar</button>
+              </div>
+            </div>
+          </article>
+        </section>
 
-                <div class="field">
-                    <label for="tx-date">Data</label>
-                    <input type="text" id="tx-date" value="Hoje" required />
-                </div>
+        <!-- TRANSAÇÕES -->
+        <section class="card">
+          <div class="section-head tx-head">
+            <h2>Transações do período</h2>
+            <div class="filters">
+              <input type="search" id="search-input" placeholder="Buscar transação..." />
+              <select id="category-filter">
+                <option value="Todas">Todas as categorias</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Alimentação">Alimentação</option>
+                <option value="Cartões">Cartões</option>
+                <option value="Celulares">Celulares</option>
+                <option value="Imprevisto">Imprevisto</option>
+                <option value="Emergências">Emergências</option>
+                <option value="Artreco">Artreco</option>
+                <option value="Receita">Receita</option>
+              </select>
+            </div>
+          </div>
 
-                <button type="submit" class="btn-primary btn-full">Salvar transação</button>
-            </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Data</th>
+                  <th class="right">Valor</th>
+                  <th class="right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW 2: COFRINHO -->
+      <div id="view-piggy" class="container" hidden>
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Cofrinho 💍</h1>
+            <p class="page-subtitle">Crie e acompanhe cofrinhos separados (ex.: Emergencial, Artreco) com simulação de CDI.</p>
+          </div>
+          <div class="top-actions">
+            <button type="button" id="add-piggy-btn" class="btn-primary">+ Adicionar cofrinho</button>
+          </div>
         </div>
-    </div>
 
-    <script type="module" src="app.js"></script>
+        <!-- LISTA DE COFRINHOS CRIADOS -->
+        <section id="piggy-list" class="cards-grid" style="margin-bottom: 18px;"></section>
+
+        <!-- SIMULADOR / EDITOR DO COFRINHO SELECIONADO -->
+        <section class="card piggy-card">
+          <div class="section-head piggy-head">
+            <div>
+              <h2 id="piggy-editor-title">Simulador de rendimento</h2>
+              <p class="muted small-text">Altere os valores abaixo e clique em Salvar cofrinho sempre que atualizar seu saldo.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="reset-piggy-btn" class="btn-surface-hover">Limpar campos</button>
+              <button type="button" id="delete-piggy-btn" class="btn-danger-outline">Excluir cofrinho</button>
+              <button type="button" id="save-piggy-btn" class="btn-primary">Salvar cofrinho</button>
+            </div>
+          </div>
+
+          <div class="piggy-grid">
+            <div class="field">
+              <label for="piggy-name-input">Nome do cofrinho</label>
+              <input type="text" id="piggy-name-input" placeholder="Ex: Emergencial ou Artreco" />
+            </div>
+
+            <div class="field">
+              <label for="piggy-bank-select">Banco / Instituição</label>
+              <select id="piggy-bank-select">
+                <option value="Mercado Pago">Mercado Pago</option>
+                <option value="Nubank">Nubank</option>
+                <option value="Banco Inter">Banco Inter</option>
+                <option value="Itaú">Itaú</option>
+                <option value="PicPay">PicPay</option>
+                <option value="99Pay">99Pay</option>
+                <option value="Outro">Outro banco</option>
+              </select>
+            </div>
+
+            <div class="field" id="piggy-custom-bank-field" hidden>
+              <label for="piggy-custom-bank">Nome do banco</label>
+              <input type="text" id="piggy-custom-bank" placeholder="Ex: C6 Bank" />
+            </div>
+
+            <div class="field">
+              <label for="piggy-amount">Valor guardado (R$)</label>
+              <input type="number" id="piggy-amount" min="0" step="0.01" placeholder="Ex: 200,00" />
+            </div>
+
+            <div class="field">
+              <label for="piggy-cdi-pct">% do CDI do banco</label>
+              <input type="number" id="piggy-cdi-pct" min="0" step="1" placeholder="Ex: 120" />
+            </div>
+
+            <div class="field">
+              <label for="piggy-cdi-base">CDI base (% a.a.)</label>
+              <input type="number" id="piggy-cdi-base" min="0" step="0.05" placeholder="Ex: 10.65" />
+            </div>
+          </div>
+
+          <div class="piggy-results">
+            <div class="piggy-result-box highlight-box">
+              <span class="muted small-text">Valor guardado hoje</span>
+              <strong id="piggy-principal" class="piggy-principal">R$ 0,00</strong>
+              <small id="piggy-bank-label" class="muted">Informe o valor e o % do CDI</small>
+            </div>
+
+            <div class="piggy-result-box">
+              <span class="muted small-text">Rendimento estimado em 12 meses</span>
+              <strong id="piggy-12m-gain" class="piggy-gain">+ R$ 0,00</strong>
+              <small id="piggy-12m-total" class="muted">Total acumulado: R$ 0,00</small>
+            </div>
+
+            <div class="piggy-result-box">
+              <span class="muted small-text">Rendimento estimado em 24 meses</span>
+              <strong id="piggy-24m-gain" class="piggy-gain">+ R$ 0,00</strong>
+              <small id="piggy-24m-total" class="muted">Total acumulado: R$ 0,00</small>
+            </div>
+          </div>
+
+          <p id="piggy-summary" class="muted small-text piggy-note"></p>
+        </section>
+      </div>
+
+      <!-- VIEW 3: DIVISÃO MATHEUS E LARISSA -->
+      <div id="view-split" class="container" hidden>
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Divisão 💵</h1>
+            <p class="page-subtitle">Divida o saldo restante entre Matheus e Larissa de forma simples.</p>
+          </div>
+          <div class="top-actions">
+            <button type="button" id="split-sync-balance-btn" class="btn-secondary">Usar saldo disponível</button>
+            <button type="button" id="split-sync-remaining-btn" class="btn-surface-hover">Usar orçamento restante</button>
+          </div>
+        </div>
+
+        <section class="card piggy-card">
+          <div class="section-head piggy-head">
+            <div>
+              <h2>Rateio do saldo</h2>
+              <p class="muted small-text" id="split-period-ref">Referência: período atual</p>
+            </div>
+            <button type="button" id="split-equal-btn" class="btn-surface-hover">Dividir 50% / 50%</button>
+          </div>
+
+          <div class="piggy-grid">
+            <div class="field">
+              <label for="split-total-amount">Valor total a dividir (R$)</label>
+              <input type="number" id="split-total-amount" step="0.01" placeholder="0,00" />
+            </div>
+
+            <div class="field">
+              <label for="split-matheus-pct">% Matheus</label>
+              <input type="number" id="split-matheus-pct" min="0" max="100" step="1" value="50" />
+            </div>
+
+            <div class="field">
+              <label for="split-larissa-pct">% Larissa</label>
+              <input type="number" id="split-larissa-pct" min="0" max="100" step="1" value="50" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 14px;">
+            <input type="range" id="split-range" min="0" max="100" step="1" value="50" style="width: 100%; accent-color: #266953;" />
+          </div>
+
+          <div class="piggy-results">
+            <div class="piggy-result-box highlight-box">
+              <span class="muted small-text">Valor base considerado</span>
+              <strong id="split-base-display" class="piggy-principal">R$ 0,00</strong>
+              <small id="split-source-label" class="muted">Saldo disponível do período</small>
+            </div>
+
+            <div class="piggy-result-box">
+              <span class="muted small-text">Parte do Matheus (<span id="split-matheus-label">50%</span>)</span>
+              <strong id="split-matheus-value" class="piggy-gain">R$ 0,00</strong>
+              <small class="muted">Matheus</small>
+            </div>
+
+            <div class="piggy-result-box">
+              <span class="muted small-text">Parte da Larissa (<span id="split-larissa-label">50%</span>)</span>
+              <strong id="split-larissa-value" class="piggy-gain">R$ 0,00</strong>
+              <small class="muted">Larissa</small>
+            </div>
+          </div>
+
+          <p id="split-summary" class="muted small-text piggy-note"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVO COFRINHO -->
+  <div id="piggy-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="section-head">
+        <h2>Novo cofrinho</h2>
+        <button type="button" id="close-piggy-modal-btn" class="icon-close">✕</button>
+      </div>
+      <p class="muted small-text modal-desc">
+        Dê um nome e configure os dados iniciais do seu cofrinho. Depois você poderá abrir e atualizar sempre que quiser.
+      </p>
+      <form id="piggy-form" class="form-stack">
+        <div class="field">
+          <label for="new-piggy-name">Nome do cofrinho</label>
+          <input type="text" id="new-piggy-name" placeholder="Ex: Emergencial ou Artreco" required />
+        </div>
+
+        <div class="field">
+          <label for="new-piggy-bank">Banco / Instituição</label>
+          <select id="new-piggy-bank">
+            <option value="Mercado Pago">Mercado Pago</option>
+            <option value="Nubank">Nubank</option>
+            <option value="Banco Inter">Banco Inter</option>
+            <option value="Itaú">Itaú</option>
+            <option value="PicPay">PicPay</option>
+            <option value="99Pay">99Pay</option>
+            <option value="Outro">Outro banco</option>
+          </select>
+        </div>
+
+        <div class="field" id="new-piggy-custom-bank-field" hidden>
+          <label for="new-piggy-custom-bank">Nome do banco</label>
+          <input type="text" id="new-piggy-custom-bank" placeholder="Ex: C6 Bank" />
+        </div>
+
+        <div class="field">
+          <label for="new-piggy-amount">Valor guardado (R$)</label>
+          <input type="number" id="new-piggy-amount" min="0" step="0.01" placeholder="Ex: 200,00" />
+        </div>
+
+        <div class="field">
+          <label for="new-piggy-cdi-pct">% do CDI do banco</label>
+          <input type="number" id="new-piggy-cdi-pct" min="0" step="1" placeholder="Ex: 120" />
+        </div>
+
+        <div class="field">
+          <label for="new-piggy-cdi-base">CDI base (% a.a.)</label>
+          <input type="number" id="new-piggy-cdi-base" min="0" step="0.05" value="10.65" />
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">Criar cofrinho</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL NOVO PERÍODO -->
+  <div id="period-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="section-head">
+        <h2>Novo período</h2>
+        <button type="button" id="close-period-modal-btn" class="icon-close">✕</button>
+      </div>
+      <p class="muted small-text modal-desc">
+        O período atual continuará salvo na nuvem e você começará este com lançamentos zerados.
+      </p>
+      <form id="period-form" class="form-stack">
+        <div class="field">
+          <label for="period-name-input">Nome do período</label>
+          <input
+            type="text"
+            id="period-name-input"
+            placeholder="Ex: Janeiro 2027"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="period-budget-input">Orçamento inicial (R$)</label>
+          <input
+            type="number"
+            id="period-budget-input"
+            min="0"
+            step="50"
+            value="0"
+          />
+        </div>
+        <button type="submit" class="btn-primary btn-full">Criar período zerado</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL NOVA TRANSAÇÃO -->
+  <div id="tx-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="section-head">
+        <h2>Nova transação</h2>
+        <button type="button" id="close-tx-modal-btn" class="icon-close">✕</button>
+      </div>
+
+      <form id="tx-form" class="form-stack">
+        <div class="type-toggle">
+          <button type="button" id="type-expense-btn" class="type-option active-expense">Despesa</button>
+          <button type="button" id="type-income-btn" class="type-option">Receita</button>
+        </div>
+
+        <div class="field">
+          <label for="tx-desc">Descrição</label>
+          <input type="text" id="tx-desc" placeholder="Ex: Supermercado, Salário..." required />
+        </div>
+
+        <div class="field">
+          <label for="tx-amount">Valor (R$)</label>
+          <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0,00" required />
+        </div>
+
+        <div class="field" id="tx-category-field">
+          <label for="tx-category">Categoria</label>
+          <select id="tx-category">
+            <option value="Moradia">Moradia</option>
+            <option value="Alimentação">Alimentação</option>
+            <option value="Cartões">Cartões</option>
+            <option value="Celulares">Celulares</option>
+            <option value="Imprevisto">Imprevisto</option>
+            <option value="Emergências">Emergências</option>
+            <option value="Artreco">Artreco</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tx-date">Data</label>
+          <input type="text" id="tx-date" value="Hoje" required />
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">Salvar transação</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
-
 </html>

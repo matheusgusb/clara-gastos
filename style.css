@@ -201,7 +201,6 @@ select:focus {
 
 .btn-surface-hover:hover {
     background: rgba(38, 105, 83, 0.08);
-    /* Verde translúcido combinando com o tema */
     border-color: rgba(38, 105, 83, 0.28);
     color: var(--primary);
 }
@@ -491,6 +490,19 @@ select:focus {
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+}
+
+/* Ajuste específico para a tag "Cofrinho" / "% CDI" nos cards de cofrinho */
+#piggy-list .card-top .pill-dark,
+#piggy-list .card-top .pill-green {
+    width: auto;
+    height: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .pill-dark,
@@ -813,7 +825,6 @@ th {
 }
 
 @media (max-width: 540px) {
-
     .cards-grid,
     .piggy-grid {
         grid-template-columns: 1fr;
